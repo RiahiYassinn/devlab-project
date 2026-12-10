@@ -5,6 +5,11 @@ import { UpdateUserDto, CreateUserDto } from './dto/user.dto';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
+import {
+  removeStoredAvatar,
+  storeAvatarFile,
+  type UploadedAvatarFile,
+} from '../../common/avatar-storage';
 
 @Injectable()
 export class AdminService {
@@ -105,7 +110,7 @@ export class AdminService {
       if (error instanceof ConflictException) {
         throw error;
       }
-      throw new BadRequestException(error.message || 'Failed to create user');
+      throw new BadRequestException((error as any)?.message || 'Failed to create user');
     }
   }
 
@@ -125,8 +130,31 @@ export class AdminService {
       if (error instanceof NotFoundException) {
         throw error;
       }
-      throw new BadRequestException(error.message || 'Failed to update user');
+      throw new BadRequestException((error as any)?.message || 'Failed to update user');
     }
+  }
+
+  async uploadUserAvatar(userId: string, file: UploadedAvatarFile) {
+    const avatarPath = await storeAvatarFile(file);
+
+    const existingUser = await this.getUserById(userId);
+    const previousAvatar = existingUser?.avatar;
+
+    const updatedUser = await firstValueFrom(
+      this.developerService.send('admin_update_user', {
+        userId,
+        avatar: avatarPath,
+      })
+    );
+
+    if (previousAvatar !== avatarPath) {
+      await removeStoredAvatar(previousAvatar);
+    }
+
+    return {
+      ...updatedUser,
+      avatar_url: avatarPath,
+    };
   }
 
   async deleteUser(userId: string) {
@@ -142,7 +170,7 @@ export class AdminService {
       if (error instanceof NotFoundException) {
         throw error;
       }
-      throw new BadRequestException(error.message || 'Failed to delete user');
+      throw new BadRequestException((error as any)?.message || 'Failed to delete user');
     }
   }
 

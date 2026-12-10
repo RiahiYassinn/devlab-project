@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Get,
+  Patch,
   Body,
   HttpCode,
   HttpStatus,
@@ -9,8 +10,11 @@ import {
   Req,
   Res,
   Ip,
-  Headers
+  Headers,
+  UploadedFile,
+  UseInterceptors
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
@@ -27,6 +31,8 @@ import {
   ForgotPasswordDto,
   ResetPasswordDto,
   ChangePasswordDto,
+  UpdateMentorAvailabilityDto,
+  UpdateMyProfileDto,
 } from './dto/auth.dto';
 import {
   ApiTags,
@@ -116,6 +122,55 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getCurrentUser(@Req() req) {
     return this.authService.getCurrentUser(req.user.id);
+  }
+
+  @Get('me/profile')
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get the full profile of the current user' })
+  @ApiResponse({ status: 200, description: 'Profile returned successfully' })
+  async getMyProfile(@Req() req) {
+    return this.authService.getMyProfile(req.user.id);
+  }
+
+  @Patch('me/profile')
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update the current user profile' })
+  @ApiResponse({ status: 200, description: 'Profile updated successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid profile data' })
+  async updateMyProfile(
+    @Req() req,
+    @Body() updateMyProfileDto: UpdateMyProfileDto,
+  ) {
+    return this.authService.updateMyProfile(req.user.id, updateMyProfileDto);
+  }
+
+  @Post('me/avatar')
+  @UseGuards(AuthGuard('jwt'))
+  @UseInterceptors(FileInterceptor('avatar'))
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Upload an avatar for the current user' })
+  @ApiResponse({ status: 201, description: 'Avatar uploaded successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid file' })
+  async uploadMyAvatar(@Req() req, @UploadedFile() avatar: any) {
+    return this.authService.updateMyAvatar(req.user.id, avatar);
+  }
+
+  @Patch('me/mentor-availability')
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update mentor availability for the current tech lead' })
+  @ApiResponse({ status: 200, description: 'Mentor availability updated' })
+  @ApiResponse({ status: 403, description: 'Only tech leads can update mentor availability' })
+  async updateMentorAvailability(
+    @Req() req,
+    @Body() updateMentorAvailabilityDto: UpdateMentorAvailabilityDto,
+  ) {
+    return this.authService.updateMentorAvailability(
+      req.user.id,
+      updateMentorAvailabilityDto.is_mentor,
+    );
   }
 
   @Post('logout')
@@ -249,7 +304,9 @@ export class AuthController {
       first_name: string;
       last_name: string;
       role: string;
+      avatar?: string | null;
       is_first_login?: boolean;
+      is_mentor?: boolean;
     };
   }) {
     return {

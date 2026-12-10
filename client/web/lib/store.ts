@@ -9,7 +9,9 @@ interface User {
   first_name: string
   last_name: string
   role: string
+  avatar?: string | null
   is_first_login?: boolean
+  is_mentor?: boolean
 }
 
 interface AuthState {
@@ -17,6 +19,8 @@ interface AuthState {
   hasHydrated: boolean
   setHasHydrated: (value: boolean) => void
   setAuth: (user: User) => void
+  /** Drops the local session without calling the server (anonymous visitors). */
+  clearSession: () => void
   logout: (logoutAllDevices?: boolean) => Promise<void>
   updateUser: (userData: Partial<User>) => void
 }
@@ -29,6 +33,9 @@ export const useAuthStore = create<AuthState>()(
       setHasHydrated: (value) => set({ hasHydrated: value }),
       setAuth: (user) => {
         set({ user, hasHydrated: true })
+      },
+      clearSession: () => {
+        set({ user: null })
       },
       logout: async (logoutAllDevices = false) => {
         try {

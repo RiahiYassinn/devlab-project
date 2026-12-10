@@ -15,6 +15,15 @@ export class GithubController {
     return GithubIntegrationResponseDto.fromEntity(integration);
   }
 
+  @MessagePattern('github_find_integration_by_username')
+  async findIntegrationByUsername(@Payload() data: { githubUsername: string }) {
+    const integration = await this.githubService.findIntegrationByGithubUsername(
+      data.githubUsername,
+    );
+
+    return integration ? GithubIntegrationResponseDto.fromEntity(integration) : null;
+  }
+
   @MessagePattern('github_link_account')
   async linkGithub(@Payload() data: { userId: string } & LinkGithubDto) {
     const { userId, ...dto } = data;
@@ -51,5 +60,37 @@ export class GithubController {
   @MessagePattern('github_trigger_analysis')
   async triggerAnalysis(@Payload() data: { userId: string; repositoryId: string }) {
     return this.githubService.triggerAnalysis(data.userId, data.repositoryId);
+  }
+
+  @MessagePattern('github_get_repository_contributors')
+  async getRepositoryContributors(
+    @Payload() data: { userId: string; repositoryId: string },
+  ) {
+    return this.githubService.getRepositoryContributors(
+      data.userId,
+      data.repositoryId,
+    );
+  }
+
+  @MessagePattern('github_get_repository_contributor_profiles')
+  async getRepositoryContributorProfiles(
+    @Payload() data: { userId: string; repositoryId: string },
+  ) {
+    return this.githubService.getRepositoryContributorProfiles(
+      data.userId,
+      data.repositoryId,
+    );
+  }
+
+  @MessagePattern('github_trigger_contributor_analysis')
+  async triggerContributorAnalysis(
+    @Payload()
+    data: { userId: string; repositoryId: string; contributorLogins: string[] },
+  ) {
+    return this.githubService.triggerContributorAnalysis(
+      data.userId,
+      data.repositoryId,
+      data.contributorLogins,
+    );
   }
 }
