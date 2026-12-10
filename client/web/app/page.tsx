@@ -161,11 +161,6 @@ export default function Home() {
 
         <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-28 lg:pt-24 xl:px-8">
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 motion-reduce:animate-none">
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/[0.07] px-3 py-1 text-xs font-medium text-primary">
-              <Sparkles className="h-3.5 w-3.5" />
-              Technical skill intelligence
-            </span>
-
             <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl xl:text-6xl">
               Turn your team&apos;s commits into a{" "}
               <span className="bg-gradient-to-r from-primary to-cyan-500 bg-clip-text text-transparent">
